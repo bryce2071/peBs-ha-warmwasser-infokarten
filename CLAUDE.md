@@ -52,7 +52,10 @@
   (url_path `lovelace`) und bei den Legionellen-Karten (seit 20.12.2026 Dashboard „Haus“, Tab „Energie“) haben
   `winter: input_boolean.warmwasser_legionellen_winterlauf` und `winter_titel: Winter-Aufheizung`.
 - In der eingeklappten Hilfe der großen Karte (`_hilfeAllgemein`) steht die Fortschrittszeile nicht – sie hat keine eigene
-  Hilfe. Beschrieben ist der Winter-Modus in der README und hier.
+  Hilfe. Beschrieben ist der Winter-Modus in der README und hier, für den Nutzer seit 28.12.2026 außerdem zugeklappt in
+  Home Assistant: Markdown-Karte „Legionellen – Versuche“ (Dashboard „Haus“, Tab „Energie“, Handy- und Desktop-Fassung),
+  Abschnitt „❄️ Winter-Aufheizung – wann sie läuft und was der Balken zeigt“ unter „ℹ️ So funktioniert das Protokoll“.
+  Ändert sich, was die Zeile im Winter-Modus zeigt, den Abschnitt dort mitpflegen.
 
 ## Position halten (gemeinsamer Baustein)
 
