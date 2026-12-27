@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.10.0';
+const VERSION = '1.11.0';
 const HERKUNFT = 'peBs Warmwasser-Infokarte';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
@@ -1550,6 +1550,7 @@ class PebsWeitergeben {
           kontext: PebsWeitergeben.kuerzen([e.titel, e.text].filter(Boolean).join("\n\n"), 4000), text, wann,
           ...(stunden ? { stunden: Number(stunden) } : {}), pfad: `${window.location.pathname}${window.location.search}`.slice(0, 300),
           ...(f.auf ? { antwort_auf: f.auf } : {}), ...(e.erledigen ? { erledigen: e.erledigen } : {}),
+          ...(PebsWeitergeben.reiterVon(karte) ? { reiter: PebsWeitergeben.reiterVon(karte) } : {}),
         },
       });
       const a = (r && r.response) || {};
@@ -1563,6 +1564,77 @@ class PebsWeitergeben {
     } finally {
       el.disabled = false;
     }
+  }
+
+  // ---- Fragen an Claude zählen (orange Zahl am Eintrag, am Bereich und am Reiter)
+
+  static reiterVon(karte) {
+    try {
+      const r = karte && typeof karte.pebsReiter === "function" ? karte.pebsReiter() : "";
+      const t = String(r || "").trim();
+      return /^[^\s<>"'`\\/?#&]{1,40}$/.test(t) ? t : "";
+    } catch (x) {
+      return "";
+    }
+  }
+
+  static claudeWerte(karte) {
+    const h = karte && karte._hass;
+    const st = h && h.states && h.states[PebsWeitergeben.CLAUDE_SENSOR];
+    return (st && st.attributes) || {};
+  }
+
+  static claudeOffen(karte, ...eintraege) {
+    const s = PebsWeitergeben.claudeWerte(karte).claude_schluessel;
+    if (!s || typeof s !== "object") return 0;
+    return eintraege.flat(4).filter(Boolean).reduce((n, e) => {
+      const k = typeof e === "string" ? e : PebsWeitergeben.schluessel(e);
+      return n + (Number(s[k]) || 0);
+    }, 0);
+  }
+
+  static claudeAnzahl(karte, quelle, ...ids) {
+    return PebsWeitergeben.claudeOffen(karte, ids.flat(4).filter((id) => id !== undefined && id !== null && id !== "").map((id) => ({ id: String(id), quelle })));
+  }
+
+  static claudeJeReiter(karte, quelle, reiter = [], rest = reiter[0]) {
+    const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+    const q = r && typeof r === "object" && r[quelle] && typeof r[quelle] === "object" ? r[quelle] : {};
+    const aus = {};
+    reiter.forEach((x) => { aus[x] = 0; });
+    Object.entries(q).forEach(([x, n]) => {
+      const ziel = Object.prototype.hasOwnProperty.call(aus, x) ? x : rest;
+      if (ziel !== undefined) aus[ziel] = (aus[ziel] || 0) + (Number(n) || 0);
+    });
+    return aus;
+  }
+
+  static claudeReiter(karte, quelle, reiter) {
+    const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+    const q = r && typeof r === "object" ? r[quelle] : null;
+    if (!q || typeof q !== "object") return 0;
+    if (reiter === undefined || reiter === null) return Object.values(q).reduce((n, x) => n + (Number(x) || 0), 0);
+    return Number(q[String(reiter)]) || 0;
+  }
+
+  static claudeZahl(karte, n, opt = {}) {
+    const z = Number(n) || 0;
+    if (z <= 0) return "";
+    if (karte) PebsWeitergeben.binden(karte);
+    const titel = opt.titel || `${z === 1 ? "1 Frage" : `${z} Fragen`} an Claude – offen oder die Antwort noch nicht gesehen`;
+    return `<span class="pebs-claude-zahl" title="${PebsWeitergeben.esc(titel)}"><ha-icon icon="mdi:chat-question-outline"></ha-icon>${z > 99 ? "99+" : z}</span>`;
+  }
+
+  static claudeNeu(karte, hass) {
+    const st = hass && hass.states && hass.states[PebsWeitergeben.CLAUDE_SENSOR];
+    if (!karte || karte.__pebsClaudeObj === st) return false;
+    karte.__pebsClaudeObj = st;
+    const a = (st && st.attributes) || {};
+    const stand = JSON.stringify([a.claude_schluessel || null, a.claude_reiter || null]);
+    const erst = karte.__pebsClaudeStand === undefined;
+    if (karte.__pebsClaudeStand === stand) return false;
+    karte.__pebsClaudeStand = stand;
+    return !erst;
   }
 
   static zeitText(iso) {
@@ -1700,7 +1772,12 @@ PebsWeitergeben.liste = null;
 PebsWeitergeben.fragenCache = new Map(); // Herkunft → { zeit, liste, darf, sofort, naechster, laedt, karten, uhr }
 PebsWeitergeben.hinweise = new Map(); // Schlüssel → Hinweis nach dem Senden
 PebsWeitergeben.neuGezeigt = new Set(); // Antworten, die beim Zeigen neu waren (bleiben bis zum Neuladen markiert)
-PebsWeitergeben.STIL = `.pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
+PebsWeitergeben.CLAUDE_SENSOR = "sensor.pebs_assistent_in_arbeit"; // Zahlen der Fragen an Claude (Assistent ab 1.97.0)
+PebsWeitergeben.STIL = `.pebs-claude-zahl { display:inline-flex; align-items:center; justify-content:center; gap:2px; box-sizing:border-box;
+    min-width:20px; height:20px; padding:0 6px 0 4px; margin-inline-start:6px; border-radius:10px; font-size:12px; font-weight:600; line-height:1;
+    letter-spacing:0; vertical-align:middle; flex:none; white-space:nowrap; background:var(--accent-color, #ff9800); color:var(--text-accent-color, #fff); }
+  .pebs-claude-zahl ha-icon { --mdc-icon-size:13px; width:13px; height:13px; display:inline-flex; flex:none; margin:0; color:inherit; }
+  .pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
   .pebs-wg .pebs-wg-knopf.pebs-wg-knopf { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:5px; min-height:30px;
     padding:4px 12px; margin:0; border-radius:16px; border:1px solid var(--divider-color, #ddd); font:inherit; font-size:.85rem; line-height:1.2;
     white-space:nowrap; color:var(--primary-color, #03a9f4); background:transparent; cursor:pointer; -webkit-user-select:none; user-select:none; }
@@ -2166,6 +2243,7 @@ class WarmwasserKarte extends HTMLElement {
   _hilfeAllgemein(a, du, ba) {
     const c = this._cfg;
     return this._hilfe('allgemein', 'Wichtig zu wissen', [
+      '<b>Fragen an Claude als orange Zahl (neu in 1.11):</b> Fragst du Claude unter der Einschätzung, steht eine orange Zahl mit Sprechblase am Knopf „Claude fragen“ – vom Absenden, bis du die Antwort gesehen hast. Links im Menü zählt sie unter „Fragen an Claude“ (peBs Menü-Zahlen, ausgeschaltet grau). Die Karte hat nur diesen einen Eintrag – eine Zahl neben der Kartenüberschrift gibt es bewusst nicht.',
       `Aus der Temperatur im Speicher rechnet die Karte, ob das Warmwasser zum Duschen${du != null ? ` (ab ${esc(kurz(du))} °C)` : ''} oder Baden${ba != null ? ` (ab ${esc(kurz(ba))} °C)` : ''} reicht – und wenn nicht, wann wieder: aus dem Ziel der Wärmepumpe, ob sie gerade heizt, der Sperrzeit des Netzbetreibers und der Aufheizrate.`,
       'Die Schwellen änderst du, indem du die Zahlen an den Strichen unter dem Balken antippst. Ein Tipp auf die große Temperatur zeigt deren Verlauf.',
       c.szenarien !== false ? `„Reicht der Speicher für …“ rechnet mit den Annahmen der Integration (Speichergröße, Liter je Dusche und je Bad)${num(a.speicher_liter) != null ? ` – zurzeit ${esc(kurz(num(a.speicher_liter)))} l Speicher` : ''}.` : '',
