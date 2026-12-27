@@ -95,7 +95,7 @@ async def test_einstellungen_bleiben_nach_neustart(hass: ha_attrappe.FakeHass) -
     await entry.entladen()
     await einrichten(hass)
     assert zustand(hass, "number.warmwasser_speicher_liter").state == "500.0"
-    assert zustand(hass).attributes["szenarien"][2]["noetig"] == 42.0
+    assert zustand(hass).attributes["szenarien"][3]["noetig"] == 42.0
 
 
 async def test_uebernimmt_den_letzten_status_der_yaml_fassung(hass: ha_attrappe.FakeHass) -> None:

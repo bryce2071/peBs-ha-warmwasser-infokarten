@@ -12,6 +12,24 @@
 - Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an; die Action schlägt dann fehl. Tags und Releases nicht von Hand anlegen oder verschieben.
 - In Home Assistant installieren: warten, bis GitHub das Release in der Liste zeigt (`gh api repos/bryce2071/peBs-warmwasser-infokarte/releases --jq '.[0].tag_name'` ergibt `x.y.z`; das dauert manchmal einige Minuten, vorher sieht es der Marketplace nicht), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten.
 
+## Funktionen und Aufbau (Thema → Datei)
+
+| Thema | Datei |
+| --- | --- |
+| Feste Werte, einstellbare Zahlen, Liste der Szenarien (`SZENARIEN`) | `custom_components/warmwasser/const.py` |
+| Rechenregeln: Status, Prognose, nötige Temperatur je Szenario | `custom_components/warmwasser/logik.py` |
+| Ablauf, Nachheizen, Bescheid geben, Speichern | `custom_components/warmwasser/kern.py` |
+| Karte mit Editor, Szenarien, Annahmen, Hilfe „Wichtig zu wissen“ | `custom_components/warmwasser/frontend/warmwasser-karte.js` |
+| Fortschrittszeile beim Nachheizen | `custom_components/warmwasser/frontend/warmwasser-fortschritt.js` |
+
+- Szenarien: 3 Duschen, 4 Duschen, 2 Duschen + 1 Bad, 3 Duschen + 1 Bad. Seit 1.10.0 (27.12.2026) stehen
+  „2 Duschen + 1 Bad“ und die Liter fürs Bad jeden Tag in der Karte; „3 Duschen + 1 Bad“ zeigt sie je nach
+  `bad_szenario` (Standard: nur Samstag/Sonntag, Feiertage zählen nicht). `nie` blendet alles mit Bad aus.
+- Nötige Temperatur = 10 °C + (Duschen × Liter × 28 K + Bäder × Liter × 30 K) / (80 % × Speicherliter), mindestens die
+  Schwelle „Duschen ab“ bzw. „Baden ab“.
+- Jede gezeigte Zeile zählt auch für den Knopf „Jetzt nachheizen“ (er erscheint, wenn eine davon wartet).
+- Neue Funktionen immer in der eingeklappten Hilfe der Karte (`_hilfeAllgemein`), in der README und hier festhalten.
+
 ## Position halten (gemeinsamer Baustein)
 
 - `PebsPosition` steht vor den übrigen gemeinsamen Bausteinen und ist in allen peBs-Karten gleich (zuletzt aus peBs

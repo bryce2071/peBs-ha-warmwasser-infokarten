@@ -22,7 +22,7 @@
  * min: 20 / max: 50                                    (Skala in °C)
  * stunden: 12                                          (Verlauf, 0 = aus)
  * szenarien: true                                      („Reicht für …“, false = aus)
- * bad_szenario: wochenende                             (3 Duschen + 1 Bad: wochenende / immer / nie)
+ * bad_szenario: wochenende                             (3 Duschen + 1 Bad: wochenende / immer; nie = alle Zeilen mit Bad aus)
  * nachheizen: true                                     (Knopf „Jetzt nachheizen“, false = aus)
  * bescheid: true                                       („Bescheid geben“, false = aus)
  * personen:                                            (sonst die Personen der Integration)
@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.9.1';
+const VERSION = '1.10.0';
 const HERKUNFT = 'peBs Warmwasser-Infokarte';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
@@ -1798,7 +1798,7 @@ class WarmwasserKarte extends HTMLElement {
               options: [
                 { value: 'wochenende', label: 'Nur am Wochenende' },
                 { value: 'immer', label: 'Immer' },
-                { value: 'nie', label: 'Nie' },
+                { value: 'nie', label: 'Nie (auch 2 Duschen + 1 Bad aus)' },
               ],
             },
           },
@@ -2169,6 +2169,7 @@ class WarmwasserKarte extends HTMLElement {
       `Aus der Temperatur im Speicher rechnet die Karte, ob das Warmwasser zum Duschen${du != null ? ` (ab ${esc(kurz(du))} °C)` : ''} oder Baden${ba != null ? ` (ab ${esc(kurz(ba))} °C)` : ''} reicht – und wenn nicht, wann wieder: aus dem Ziel der Wärmepumpe, ob sie gerade heizt, der Sperrzeit des Netzbetreibers und der Aufheizrate.`,
       'Die Schwellen änderst du, indem du die Zahlen an den Strichen unter dem Balken antippst. Ein Tipp auf die große Temperatur zeigt deren Verlauf.',
       c.szenarien !== false ? `„Reicht der Speicher für …“ rechnet mit den Annahmen der Integration (Speichergröße, Liter je Dusche und je Bad)${num(a.speicher_liter) != null ? ` – zurzeit ${esc(kurz(num(a.speicher_liter)))} l Speicher` : ''}.` : '',
+      c.szenarien !== false && c.bad_szenario !== 'nie' ? `<b>Baden (neu in 1.10):</b> „2 Duschen + 1 Bad“ und die Liter für ein Bad stehen jetzt jeden Tag da${c.bad_szenario === 'wochenende' ? ', „3 Duschen + 1 Bad“ nur samstags und sonntags (in den Einstellungen der Karte auf „Immer“ umstellbar)' : ''}. Tippst du unten bei „Annahme“ auf Speicher, Dusche oder Bad, kannst du die Liter ändern.` : '',
       c.nachheizen !== false ? '<b>Nachheizen</b> hebt die Sollwerte der Wärmepumpe kurz so weit an, dass sie sofort startet. Ist das Ziel erreicht oder hört sie auf, kommen die normalen Werte zurück – spätestens nach 5 Stunden, auch nach einem Neustart. Jeder Knopf fragt vorher nach; der große erscheint nur, wenn Nachheizen gerade etwas bringt.' : '',
       c.bescheid !== false ? '<b>Bescheid geben</b>: Person und Duschen oder Baden wählen – sobald es reicht, kommt eine Nachricht aufs Handy. Ein Wunsch, der nicht erfüllt wird, endet nach 4 Stunden mit einer leisen Info.' : '',
       'Unter „Werte“ stehen die tiefsten und höchsten Temperaturen je Stunde.',
@@ -2183,25 +2184,30 @@ class WarmwasserKarte extends HTMLElement {
   _sichtbareSzenarien(a) {
     const c = this._cfg;
     if (!c.szenarien || !Array.isArray(a.szenarien)) return [];
-    const mitBad = c.bad_szenario === 'immer' || (c.bad_szenario === 'wochenende' && a.wochenende === true);
-    return a.szenarien.filter((s) => s && (num(s.baeder) > 0 ? mitBad : true));
+    const grossesBad = c.bad_szenario === 'immer' || (c.bad_szenario === 'wochenende' && a.wochenende === true);
+    return a.szenarien.filter((s) => {
+      if (!s) return false;
+      if (!(num(s.baeder) > 0)) return true;
+      if (c.bad_szenario === 'nie') return false;
+      return num(s.duschen) < 3 || grossesBad; // „2 Duschen + 1 Bad“ jeden Tag, „3 Duschen + 1 Bad“ je nach Einstellung
+    });
   }
 
   _szenarien(a) {
     const c = this._cfg;
     const liste = this._sichtbareSzenarien(a);
     if (!liste.length) return '';
-    const mitBad = liste.some((s) => num(s.baeder) > 0);
+    const grossesBad = liste.some((s) => num(s.baeder) > 0 && num(s.duschen) >= 3);
     const teil = (entity, text) =>
       `<span role="button" tabindex="0" data-action="more-info" data-entity="${esc(entity)}" title="Annahme ändern">${esc(text)}</span>`;
     const annahme = [
       teil(c.speicher_liter, `Speicher ${kurz(num(a.speicher_liter))} l`),
       teil(c.liter_dusche, `Dusche ${kurz(num(a.liter_dusche))} l`),
-      mitBad ? teil(c.liter_bad, `Bad ${kurz(num(a.liter_bad))} l`) : '',
+      c.bad_szenario !== 'nie' && num(a.liter_bad) != null ? teil(c.liter_bad, `Bad ${kurz(num(a.liter_bad))} l`) : '',
     ]
       .filter(Boolean)
       .join(' · ');
-    const tag = mitBad && c.bad_szenario === 'wochenende' ? '<span class="tag">Wochenende</span>' : '';
+    const tag = grossesBad && c.bad_szenario === 'wochenende' ? '<span class="tag">Wochenende</span>' : '';
     return `<div class="szenarien">
         <div class="ueber"><ha-icon icon="mdi:water-boiler"></ha-icon>Reicht der Speicher für …${tag}</div>
         ${liste.map((s) => this._szenarioZeile(s)).join('')}

@@ -89,6 +89,17 @@ def test_wie_die_yaml_fassung_am_29_november() -> None:
                 "nachheizen_minuten": None,
             },
             {
+                "name": "2 Duschen + 1 Bad",
+                "duschen": 2,
+                "baeder": 1,
+                "noetig": 42.8,
+                "grund": "bereit",
+                "minuten": 0,
+                "um": None,
+                "text": "reicht jetzt",
+                "nachheizen_minuten": None,
+            },
+            {
                 "name": "3 Duschen + 1 Bad",
                 "duschen": 3,
                 "baeder": 1,
@@ -118,13 +129,13 @@ def test_szenarien_und_speichergroessen() -> None:
     def noetig(liter: float) -> list[float]:
         return [logik.noetige_temperatur(d, b, 38, 42, liter, 60, 150) for _, d, b in logik.SZENARIEN]
 
-    assert noetig(300) == [38.0, 38.0, 49.8]  # 4 Duschen genau an der Grenze
-    assert noetig(200) == [41.5, 52.0, 69.7]
-    assert noetig(500) == [38.0, 38.0, 42.0]
+    assert noetig(300) == [38.0, 38.0, 42.8, 49.8]  # 4 Duschen genau an der Grenze
+    assert noetig(200) == [41.5, 52.0, 59.2, 69.7]
+    assert noetig(500) == [38.0, 38.0, 42.0, 42.0]
     _z, _i, a = berechnen(eingaben(t=46.0, speicher_liter=200.0), None, None)
     gruende = {s["name"]: s["grund"] for s in a["szenarien"]}
-    assert gruende == {"3 Duschen": "bereit", "4 Duschen": "nachheizen", "3 Duschen + 1 Bad": "zuviel"}
-    zuviel = a["szenarien"][2]
+    assert gruende == {"3 Duschen": "bereit", "4 Duschen": "nachheizen", "2 Duschen + 1 Bad": "zuviel", "3 Duschen + 1 Bad": "zuviel"}
+    zuviel = a["szenarien"][3]
     assert zuviel["text"] == "braucht 69,7 °C – mehr als die WP schafft"
     assert zuviel["nachheizen_minuten"] is None
 
@@ -132,9 +143,9 @@ def test_szenarien_und_speichergroessen() -> None:
 def test_szenario_hysterese_ueber_den_letzten_stand() -> None:
     alt = {"szenarien": [{"name": "3 Duschen + 1 Bad", "grund": "bereit"}]}
     _z, _i, a = berechnen(eingaben(t=49.6), "Baden", alt)
-    assert a["szenarien"][2]["grund"] == "bereit"  # 49,6 > 49,8 − 0,3
+    assert a["szenarien"][3]["grund"] == "bereit"  # 49,6 > 49,8 − 0,3
     _z, _i, a = berechnen(eingaben(t=49.6), "Baden", {})
-    assert a["szenarien"][2]["grund"] == "nachheizen"
+    assert a["szenarien"][3]["grund"] == "nachheizen"
 
 
 def test_eco_wartet_auf_komfort_oder_nachheizen() -> None:
@@ -216,7 +227,7 @@ def test_waehrend_nachheizen() -> None:
     assert a["nachheizen_ziel"] == 50.0
     assert a["komfort_normal"] == 45.0
     assert a["nachheizen_unter"] == 45.0
-    sz = a["szenarien"][2]
+    sz = a["szenarien"][3]
     assert sz["grund"] == "heizt"  # 49,8 °C liegt jetzt unter Ziel + 0,6
 
 

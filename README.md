@@ -12,7 +12,7 @@ right away and notifies a person as soon as there is enough hot water. German us
 
 - **`sensor.warmwasser_status`** – `Baden` / `Duschen` / `Zu kalt` (mit 0,3 K Hysterese) und als Attribute die
   Prognose: wann es zum Duschen bzw. Baden reicht (Uhrzeit, Minuten, Grund), ob der Speicher für **3 Duschen,
-  4 Duschen oder 3 Duschen + 1 Bad** reicht, wie lange „Nachheizen“ dauern würde, Modus der Wärmepumpe u. a.
+  4 Duschen, 2 Duschen + 1 Bad oder 3 Duschen + 1 Bad** reicht, wie lange „Nachheizen“ dauern würde, Modus der Wärmepumpe u. a.
 - **Karte `custom:warmwasser-karte`** – große Speichertemperatur mit Ampel, Balken mit den Schwellen (antippen =
   ändern), „Duschen / Baden ab …“ mit Uhrzeit, „Reicht der Speicher für …“, Knopf **„Jetzt nachheizen“**, Verlauf
   der letzten Stunden mit Stunden-Tabelle und **„Bescheid geben“** an eine Person.
@@ -66,7 +66,7 @@ Unter **Konfigurieren** gibt es zusätzlich die „Feinheiten der Prognose“ (s
 | `min` / `max` | 20 / 50 | Skala des Balkens in °C |
 | `stunden` | 12 | Verlauf (0 = aus) |
 | `szenarien` | true | „Reicht der Speicher für …“ |
-| `bad_szenario` | wochenende | „3 Duschen + 1 Bad“ zeigen: `wochenende`, `immer`, `nie` |
+| `bad_szenario` | wochenende | „3 Duschen + 1 Bad“ zeigen: `wochenende`, `immer`; `nie` blendet alle Zeilen mit Bad und die Liter fürs Bad aus. „2 Duschen + 1 Bad“ und die Liter fürs Bad stehen sonst jeden Tag da |
 | `nachheizen` | true | Knöpfe zum Nachheizen |
 | `bescheid` | true | „Bescheid geben“ |
 | `personen` | aus der Integration | eigene Liste `[{name, entity, person}]` (entity = select/input_select mit Aus/Duschen/Baden) |
