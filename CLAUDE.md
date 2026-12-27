@@ -30,6 +30,29 @@
 - Jede gezeigte Zeile zählt auch für den Knopf „Jetzt nachheizen“ (er erscheint, wenn eine davon wartet).
 - Neue Funktionen immer in der eingeklappten Hilfe der Karte (`_hilfeAllgemein`), in der README und hier festhalten.
 
+## Fortschrittszeile: eigene Skripte und Winter-Modus (ab 1.4.0, 05.12.2026)
+
+- `custom:warmwasser-fortschritt` ist eine Zeile für eine Entities-Karte. Sie folgt dem Nachheizen der Karte oder einem
+  eigenen Skript (`skript`), z. B. der Legionellen-Aufheizung des Nutzers (`script.warmwasser_legionellen`, ruft
+  `warmwasser.nachheizen` mit `ziel: 60` auf). Weitere Optionen: `ziel`, `abbruch_stunden`, `auto_abbruch`, `abbrechen`,
+  `aussen`, `titel` – alle im Kopfkommentar der Datei und in der README.
+- Winter-Modus: `winter` (Entität, an = Winter-Modus, oder `true`) und `winter_titel` (Standard „Winter-Aufheizung“).
+  Für Läufe, die bei Kälte nur so weit heizen, wie die Wärmepumpe schafft. Dann zeigt die Zeile:
+  - eine blaue Schneeflocke (`--info-color`) statt der orangen Flamme,
+  - rechts im Kopf den Anstieg seit dem Start („+7,2 K“) statt Prozent bis zum Ziel,
+  - „so weit die WP schafft“ und „zuletzt +1,8 K/h“ statt Restzeit und Uhrzeit,
+  - bei `auto_abbruch` den Hinweis „Endet, sobald die WP nicht mehr vorankommt – spätestens um …“,
+  - bei „kommt kaum voran“ den Titel „… – die WP ist am Limit“ und einen ruhigen Hinweis statt der orangen Warnung,
+  - keinen Hinweis „Bis zum Abbruch reicht es so voraussichtlich nicht“.
+  Ohne `winter` bleibt alles wie vorher.
+- So nutzt der Nutzer das (Stand 05.12.2026, Automationen und Helfer liegen in Home Assistant, nicht in diesem Repo): Das
+  Skript `script.warmwasser_legionellen` hat das Feld `winter`. Bei einer Winter-Aufheizung schaltet es
+  `input_boolean.warmwasser_legionellen_winterlauf` an, solange sie läuft. Die Fortschrittszeilen auf dem Home-Tab
+  (url_path `lovelace`) und bei den Legionellen-Karten (seit 20.12.2026 Dashboard „Haus“, Tab „Energie“) haben
+  `winter: input_boolean.warmwasser_legionellen_winterlauf` und `winter_titel: Winter-Aufheizung`.
+- In der eingeklappten Hilfe der großen Karte (`_hilfeAllgemein`) steht die Fortschrittszeile nicht – sie hat keine eigene
+  Hilfe. Beschrieben ist der Winter-Modus in der README und hier.
+
 ## Position halten (gemeinsamer Baustein)
 
 - `PebsPosition` steht vor den übrigen gemeinsamen Bausteinen und ist in allen peBs-Karten gleich (zuletzt aus peBs
