@@ -43,3 +43,11 @@
 - `PebsPosition` ab 1.9.1: fängt `wurzel.innerHTML = …` ab und hält die Höhe der Karte, bis die neue `ha-card` ihren
   Inhalt zeigt (Lit zeichnet erst im nächsten Microtask – vorher rollte die Seite beim Tippen ganz nach oben); beim
   Tippen gelten zuerst Elemente mit `data-…`/`id`, dann erst Klassen. Gleich in allen peBs-Karten (seit 24.12.2026).
+
+## Anlage des Nutzers (Stand 25.12.2026, von den Typenschildern)
+
+- Warmwasserspeicher: Stiebel Eltron SBB 302 WP, **290 l**. Nur dieser Wert gehört in `number.warmwasser_speicher_liter`;
+  dort am 25.12.2026 von 300 auf 290 gestellt (reine Einstellung in Home Assistant, keine Code-Änderung).
+- Heizungs-Pufferspeicher: Stiebel Eltron SBP 400 E, 415 l – zählt für die Warmwasser-Berechnung nicht mit.
+- Der Vorgabewert im Code (`const.py`, `logik.py`) bleibt 300 l und gilt nur für neue Einrichtungen; die Tests rechnen damit.
+- Ein Heizstab ist eingebaut (wohl am Warmwasserspeicher), aber nicht eingesteckt – nicht mit ihm rechnen.
