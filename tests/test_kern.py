@@ -66,6 +66,7 @@ async def test_einrichten_entitaeten_und_karten(hass: ha_attrappe.FakeHass) -> N
     assert hass.extra_js == [
         f"/warmwasser_dateien/warmwasser-karte.js?v={VERSION}",
         f"/warmwasser_dateien/warmwasser-fortschritt.js?v={VERSION}",
+        f"/warmwasser_dateien/wp-temperaturlog.js?v={VERSION}",
     ]
     assert hass.http.pfade[0].url_path == "/warmwasser_dateien"
     assert hass.http.pfade[0].path.endswith("custom_components/warmwasser/frontend")

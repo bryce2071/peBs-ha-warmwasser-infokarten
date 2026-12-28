@@ -174,6 +174,10 @@ def test_dienste_beschrieben() -> None:
 def test_versionen_gleich() -> None:
     manifest = json.loads((ORDNER / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == VERSION
-    for datei, konstante in (("warmwasser-karte.js", "VERSION"), ("warmwasser-fortschritt.js", "VERSION")):
+    for datei, konstante in (
+        ("warmwasser-karte.js", "VERSION"),
+        ("warmwasser-fortschritt.js", "VERSION"),
+        ("wp-temperaturlog.js", "VERSION"),
+    ):
         inhalt = (ORDNER / "frontend" / datei).read_text(encoding="utf-8")
         assert re.search(rf"const {konstante} = '([\d.]+)';", inhalt).group(1) == VERSION, datei

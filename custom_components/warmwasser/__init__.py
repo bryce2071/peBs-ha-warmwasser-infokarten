@@ -7,7 +7,8 @@ Aufbau
   ``binary_sensor.warmwasser_nachheizen``, Einstellungen als ``number.warmwasser_*``, je Person
   ``select.warmwasser_info_<name>``.
 - Dienste ``warmwasser.nachheizen`` (ziel) und ``warmwasser.nachheizen_beenden`` (abbrechen).
-- Karten ``custom:warmwasser-karte`` und ``custom:warmwasser-fortschritt`` (werden automatisch geladen).
+- Karten ``custom:warmwasser-karte``, ``custom:warmwasser-fortschritt`` und ``custom:pebs-wp-temperaturlog`` (werden
+  automatisch geladen).
 """
 
 from __future__ import annotations

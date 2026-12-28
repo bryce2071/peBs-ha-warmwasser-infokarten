@@ -5,7 +5,7 @@ from __future__ import annotations
 DOMAIN = "warmwasser"
 NAME = "Warmwasser-Infokarte"
 GERAET = "Warmwasser"  # Gerätename = Vorsilbe der Entitätsnamen („Warmwasser Status“, „Warmwasser Duschen ab“ …)
-VERSION = "1.12.1"
+VERSION = "1.13.0"
 
 # Entitäten der Integration (feste IDs, damit Karte, Automationen und Verlauf sie wiederfinden)
 STATUS = "sensor.warmwasser_status"
@@ -111,7 +111,7 @@ WIEDERHOLEN_S = 300  # Zurückstellen fehlgeschlagen → erneut versuchen
 
 # Karten (werden auf allen Dashboards automatisch geladen)
 STATIC_URL = "/warmwasser_dateien"
-KARTEN = ("warmwasser-karte.js", "warmwasser-fortschritt.js")
+KARTEN = ("warmwasser-karte.js", "warmwasser-fortschritt.js", "wp-temperaturlog.js")
 
 # Dienste
 DIENST_NACHHEIZEN = "nachheizen"

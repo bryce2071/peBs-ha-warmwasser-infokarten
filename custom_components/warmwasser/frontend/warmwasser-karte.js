@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.12.1';
+const VERSION = '1.13.0';
 const HERKUNFT = 'peBs Warmwasser-Infokarte';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 

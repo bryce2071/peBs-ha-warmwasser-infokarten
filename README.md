@@ -26,7 +26,10 @@ right away and notifies a person as soon as there is enough hot water. German us
 - Einstellungen als Entitäten: **Duschen ab** (38 °C), **Baden ab** (42 °C), **Speicher Liter** (300 l),
   **Liter pro Dusche** (60 l), **Liter pro Bad** (150 l).
 
-Beide Karten lädt die Integration selbst – kein Eintrag unter „Ressourcen“ nötig.
+- **Karte `custom:pebs-wp-temperaturlog`** – Log von Vorlauf und Rücklauf der Wärmepumpe: je Tag und Lauf (Heizung,
+  Warmwasser), wie warm das Wasser rausging und wie warm es zurückkam.
+
+Alle Karten lädt die Integration selbst – kein Eintrag unter „Ressourcen“ nötig.
 
 ## Voraussetzungen
 
@@ -104,6 +107,26 @@ Winter-Modus: `winter` (Entität, z. B. ein `input_boolean`, das während des La
 schafft: Die Zeile zeigt dann eine blaue Schneeflocke, statt Prozent und Restzeit den Anstieg seit dem Start und die
 zuletzt gemessene Aufheizrate, und „kommt kaum voran“ ist ein ruhiger Hinweis („die WP ist am Limit“) statt einer
 Warnung.
+
+## Karte `custom:pebs-wp-temperaturlog`
+
+Liste je Tag, darin je Lauf (Heizung bzw. Warmwasser) die Zeilen „raus“, „zurück“, Unterschied und Temperatur im
+Behälter. Abstand der Zeilen 5, 10, 30 oder 60 Minuten, Filter „Alles / Heizung / Warmwasser“ – beides in der Karte
+umschaltbar. Die Werte kommen aus dem Verlauf von Home Assistant (Recorder), es wird nichts zusätzlich gespeichert;
+das Log reicht also so weit zurück wie der Verlauf (Standard 10 Tage).
+
+```yaml
+type: custom:pebs-wp-temperaturlog
+vorlauf: sensor.wp_vorlauf                    # Pflicht
+ruecklauf: sensor.wp_ruecklauf                # Pflicht
+heizung: binary_sensor.wp_ladepumpe_puffer    # an = Heizung wird versorgt
+warmwasser: binary_sensor.wp_ladepumpe_wasser # an = Warmwasser wird gemacht
+abtauen: binary_sensor.wp_abtauen             # optional, wird markiert und zählt nicht im Durchschnitt
+puffer: sensor.wp_puffer_temperatur           # optional
+speicher: sensor.wp_speicher_temperatur       # optional
+```
+
+Weitere Optionen: `titel`, `minuten` (Standard 10), `tage` (Standard 10).
 
 ## Entitäten
 

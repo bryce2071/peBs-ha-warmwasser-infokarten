@@ -8,6 +8,7 @@
   - `custom_components/warmwasser/const.py` (`VERSION`)
   - `custom_components/warmwasser/frontend/warmwasser-fortschritt.js` (`VERSION`)
   - `custom_components/warmwasser/frontend/warmwasser-karte.js` (`VERSION`)
+  - `custom_components/warmwasser/frontend/wp-temperaturlog.js` (`VERSION`)
 - Nach dem Push auf `main` legt die Action „Release“ (`.github/workflows/release.yml`) Tag und GitHub-Release mit dieser Nummer an (ohne „v“, z. B. `1.4.0`). Die Commit-Texte seit dem letzten Release werden zu den Release-Notes, die Home Assistant im Update-Dialog zeigt – deshalb als Betreff „x.y.z: Was ist neu“ und darunter kurz auf Deutsch, was sich ändert.
 - Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an; die Action schlägt dann fehl. Tags und Releases nicht von Hand anlegen oder verschieben.
 - In Home Assistant installieren: warten, bis GitHub das Release in der Liste zeigt (`gh api repos/bryce2071/peBs-warmwasser-infokarte/releases --jq '.[0].tag_name'` ergibt `x.y.z`; das dauert manchmal einige Minuten, vorher sieht es der Marketplace nicht), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten.
@@ -21,6 +22,7 @@
 | Ablauf, Nachheizen, Bescheid geben, Speichern | `custom_components/warmwasser/kern.py` |
 | Karte mit Editor, Szenarien, Annahmen, Hilfe „Wichtig zu wissen“ | `custom_components/warmwasser/frontend/warmwasser-karte.js` |
 | Fortschrittszeile beim Nachheizen | `custom_components/warmwasser/frontend/warmwasser-fortschritt.js` |
+| Log Vorlauf/Rücklauf der Wärmepumpe (`custom:pebs-wp-temperaturlog`) | `custom_components/warmwasser/frontend/wp-temperaturlog.js` |
 | ✕ zum Leeren im Textfeld von „Claude fragen“ (gemeinsamer Baustein `PebsLeeren`) | `custom_components/warmwasser/frontend/warmwasser-karte.js` |
 
 - Szenarien: 3 Duschen, 4 Duschen, 2 Duschen + 1 Bad, 3 Duschen + 1 Bad. Seit 1.10.0 (27.12.2026) stehen
@@ -56,6 +58,24 @@
   Home Assistant: Markdown-Karte „Legionellen – Versuche“ (Dashboard „Haus“, Tab „Energie“, Handy- und Desktop-Fassung),
   Abschnitt „❄️ Winter-Aufheizung – wann sie läuft und was der Balken zeigt“ unter „ℹ️ So funktioniert das Protokoll“.
   Ändert sich, was die Zeile im Winter-Modus zeigt, den Abschnitt dort mitpflegen.
+
+## Log Vorlauf & Rücklauf (`custom:pebs-wp-temperaturlog`, ab 1.13.0, 28.12.2026)
+
+- Wunsch des Nutzers: ein kleines Log als Liste, tage- bzw. stundenweise unterteilt – „Wasser ging mit der Temperatur
+  raus, kam mit der Temperatur zurück“, für Warmwasser und vor allem Heizung; Abstand der Zeilen durfte Claude vorschlagen
+  (gewählt: 10 Minuten, in der Karte 5/10/30/60).
+- Eigene Datei ohne Python-Teil: Die Karte liest den Recorder (`history/history_during_period`, je Tag erst beim
+  Aufklappen) und speichert nichts. Reichweite = `purge_keep_days` (beim Nutzer 10 Tage). Für länger müsste die
+  Integration selbst mitschreiben; die Langzeitstatistik kennt zwar die Temperaturen, aber nicht die Pumpen.
+- Lauf = Zeit, in der die Ladepumpe von Puffer (`heizung`) bzw. Speicher (`warmwasser`) an ist. Pausen bis 10 min
+  (Neustart) teilen ihn nicht, Umschalten unter 2 min fällt weg, um Mitternacht wird geschnitten. Zeile =
+  zeitgewichtetes Mittel des Abschnitts; Ø des Laufs ohne die ersten 5 min und ohne Abtauen. Pausen ohne Werte, weil die
+  Fühler dann nur abkühlende Rohre messen.
+- Beide Fühler sitzen an der Wärmepumpe: Für den Rücklauf aus den Heizkörpern (hinter dem Puffer) und den der
+  Zirkulation gibt es keinen Fühler – so steht es auch zugeklappt unter „So funktioniert's“ (`_hilfe`).
+- Beim Nutzer: Dashboard „Haus“ (`dashboard-hausanalyse`), Tab „Heizung“, unter „Wärmepumpe“; Entitäten in der Karte.
+- `PebsPosition` und `PebsMarkieren` stehen auch in dieser Datei – bei Änderungen alle drei Kartendateien mitziehen.
+- Test der Rechnung: `node tests/wp-temperaturlog.test.cjs`.
 
 ## Position halten (gemeinsamer Baustein)
 
