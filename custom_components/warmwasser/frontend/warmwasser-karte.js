@@ -7,7 +7,7 @@
  * 3 Duschen + 1 Bad) reicht, „Jetzt nachheizen“, den Verlauf der letzten Stunden und
  * „Bescheid geben“ an eine auswählbare Person.
  *
- * Gehört zur Integration „Warmwasser-Infokarte“, die die Karte selbst lädt. Daten, Prognose und
+ * Gehört zur Integration „Warmwasser-Infokarten“, die die Karte selbst lädt. Daten, Prognose und
  * Szenarien kommen aus sensor.warmwasser_status; welche Entitäten gemeint sind (Schwellen,
  * Annahmen, Speichertemperatur, Personen), steht in dessen Attributen entitaeten / quellen /
  * personen. Darum reicht:
@@ -33,11 +33,11 @@
  * Nachheizen: Dienste warmwasser.nachheizen (ziel) und warmwasser.nachheizen_beenden (abbrechen).
  * Mit nachheizen_skript / nachheizen_beenden (script.…) lassen sich stattdessen Skripte aufrufen.
  *
- * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
+ * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.13.0';
-const HERKUNFT = 'peBs Warmwasser-Infokarte';
+const VERSION = '1.13.1';
+const HERKUNFT = 'peBs Warmwasser-Infokarten';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
 // Statusfarben (fest, immer mit Symbol + Text): gut / Warnung / kritisch

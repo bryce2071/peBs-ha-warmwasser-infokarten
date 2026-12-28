@@ -500,7 +500,7 @@ class ConfigEntry:
         self.hass = hass
         self.domain = "warmwasser"
         self.entry_id = entry_id
-        self.title = "Warmwasser-Infokarte"
+        self.title = "Warmwasser-Infokarten"
         self.aufgaben: list[asyncio.Task[Any]] = []
         self.options = options
         self.data: dict[str, Any] = {}

@@ -5,7 +5,7 @@
  * Solange aufgeheizt wird, zeigt die Zeile einen Balken von der Speichertemperatur beim Start bis
  * zum Ziel, seit wann es läuft, wie lange es voraussichtlich noch braucht und wann es ungefähr
  * fertig ist. Kommt der Speicher kaum voran, steht das dabei. Mit „Abbrechen“ (und Rückfrage)
- * lässt es sich von Hand beenden. Gehört zur Integration „Warmwasser-Infokarte“, die die Karte
+ * lässt es sich von Hand beenden. Gehört zur Integration „Warmwasser-Infokarten“, die die Karte
  * selbst lädt.
  *
  * Ohne Angaben folgt die Zeile dem „Nachheizen“ der Integration (binary_sensor.warmwasser_nachheizen,
@@ -58,10 +58,10 @@
  *   titel: Aufheizen auf 60 °C
  *   winter: input_boolean.legionellen_winterlauf
  *
- * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
+ * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.13.0';
+const VERSION = '1.13.1';
 const IST_ENTITAET = /^[a-z_]+\.[a-z0-9_]+$/;
 const ANLAUF_MIN = 10; // die ersten Minuten nach dem Start nicht messen (Fühler fällt erst ab)
 const FENSTER_MIN = 30; // Aufheizrate über höchstens so viele Minuten messen

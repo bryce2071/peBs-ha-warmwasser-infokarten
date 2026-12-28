@@ -48,7 +48,7 @@ async def test_einrichtung_mit_personen(hass: ha_attrappe.FakeHass) -> None:
     assert [o["value"] for o in optionen_auswahl] == ["mobile_app_handy_a", "mobile_app_handy_b"]
     ergebnis = await flow.async_step_handys({ALEX: "mobile_app_handy_a", KIM: "notify.mobile_app_handy_b"})
     assert ergebnis["type"] == "create_entry"
-    assert ergebnis["title"] == "Warmwasser-Infokarte"
+    assert ergebnis["title"] == "Warmwasser-Infokarten"
     assert ergebnis["options"] == {
         **STANDARD,
         **WP,

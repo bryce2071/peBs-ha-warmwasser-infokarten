@@ -4,7 +4,7 @@
  * Zeigt je Tag und Lauf (Heizung bzw. Warmwasser), mit welcher Temperatur das Heizungswasser die Wärmepumpe verlassen
  * hat und mit welcher es zurückkam. Die Werte kommen aus dem Verlauf, den Home Assistant ohnehin aufzeichnet – es wird
  * nichts zusätzlich gespeichert, und das Log reicht so weit zurück wie der Verlauf (Standard: 10 Tage).
- * Gehört zur Integration „Warmwasser-Infokarte“, die die Karte selbst lädt.
+ * Gehört zur Integration „Warmwasser-Infokarten“, die die Karte selbst lädt.
  *
  *   type: custom:pebs-wp-temperaturlog
  *   vorlauf: sensor.…          Pflicht: Vorlauf der Wärmepumpe (geht raus)
@@ -18,7 +18,7 @@
  *   minuten: 10                Abstand der Zeilen (5, 10, 30, 60) – in der Karte umschaltbar
  *   tage: 10                   so viele Tage anbieten
  */
-const VERSION = '1.13.0';
+const VERSION = '1.13.1';
 const MIN = 60000;
 const SCHRITTE = [5, 10, 30, 60];
 const LUECKE_MIN = 10; // Unterbrechungen bis dahin (Neustart, Umschalten der Pumpe) teilen einen Lauf nicht

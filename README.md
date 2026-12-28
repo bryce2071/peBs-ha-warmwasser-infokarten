@@ -1,4 +1,4 @@
-# Warmwasser-Infokarte für Home Assistant
+# Warmwasser-Infokarten für Home Assistant
 
 Reicht das Warmwasser im Speicher der Wärmepumpe **zum Duschen oder Baden – und wenn nicht, wann wieder?**
 Die Integration rechnet das aus der Speichertemperatur aus, zeigt es auf einer eigenen Karte, kann die Wärmepumpe
@@ -45,9 +45,9 @@ Alle Karten lädt die Integration selbst – kein Eintrag unter „Ressourcen“
 ## Installation
 
 1. **Einstellungen → Marketplace → ⋮ → Benutzerdefinierte Repositories** und
-   `https://github.com/bryce2071/peBs-warmwasser-infokarte` als **Integration** hinzufügen.
-2. „Warmwasser-Infokarte“ installieren und Home Assistant neu starten.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Warmwasser-Infokarte**:
+   `https://github.com/bryce2071/peBs-ha-warmwasser-infokarten` als **Integration** hinzufügen.
+2. „Warmwasser-Infokarten“ installieren und Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Warmwasser-Infokarten**:
    1. Wärmepumpe und Speicher: Speichertemperatur, optional aktuelles Ziel, Sollwerte Komfort/Eco, „heizt“,
       Sperrzeit, Aufheizrate.
    2. Bescheid geben: Personen (optional) und die Seite, die beim Antippen der Nachricht öffnet.

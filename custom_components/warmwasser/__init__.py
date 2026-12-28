@@ -1,4 +1,4 @@
-"""Warmwasser-Infokarte – reicht der Speicher der Wärmepumpe zum Duschen oder Baden, und wann wieder?
+"""Warmwasser-Infokarten – reicht der Speicher der Wärmepumpe zum Duschen oder Baden, und wann wieder?
 
 Aufbau
 - Einrichtung: Speichertemperatur der Wärmepumpe (Pflicht), optional aktuelles Ziel, Sollwerte Komfort/Eco (für
