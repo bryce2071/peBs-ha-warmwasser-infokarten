@@ -8,6 +8,8 @@ Die Integration rechnet das aus der Speichertemperatur aus, zeigt es auf einer e
 be, shows it on its own card (with “enough for 3/4 showers or 3 showers + 1 bath?”), can make the heat pump reheat
 right away and notifies a person as soon as there is enough hot water. German user interface.*
 
+Alle Einstellungen der Karte lassen sich ab 1.15.0 im Karten-Editor von Home Assistant in Feldern ändern.
+
 ## Was dazugehört
 
 - **`sensor.warmwasser_status`** – `Baden` / `Duschen` / `Zu kalt` (mit 0,3 K Hysterese) und als Attribute die

@@ -61,7 +61,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const IST_ENTITAET = /^[a-z_]+\.[a-z0-9_]+$/;
 const ANLAUF_MIN = 10; // die ersten Minuten nach dem Start nicht messen (Fühler fällt erst ab)
 const FENSTER_MIN = 30; // Aufheizrate über höchstens so viele Minuten messen
@@ -909,7 +909,90 @@ PebsMarkieren.NICHT_MARKIERBAR = "button, label, select, option, [role=tab], [ro
   + "ha-icon, ha-svg-icon, ha-state-icon, ha-icon-button, ha-button, mwc-button, ha-switch, ha-checkbox, ha-radio, ha-slider, ha-select";
 // ------------------------------------------------------------------ Ende „Markieren und kopieren“
 
+// ------------------------------------------------------------------ Felder im Karten-Editor (gleich in allen peBs-Karten)
+// Macht alle Einstellungen einer Karte im Editor von Home Assistant als Felder änderbar, ohne Code. Karten geben
+// PebsFelder.form([...]) in getConfigForm() zurück, Zeilen einer Entitäten-Karte PebsFelder.element([...]) in getConfigElement()
+// (dort kennt Home Assistant getConfigForm nicht). Lange Listen immer ans Ende, Überschriften und Farben nach oben.
+// Keine Listen in Listen: Home Assistant öffnet je Eintrag ein Fenster, ein zweites darin geht nicht zuverlässig.
+class PebsFelder {
+  static feld(name, label, selector, hilfe = "", mehr = {}) { return { name, label, selector, hilfe, ...mehr }; }
+  static text(name, label, hilfe, mehr) { return PebsFelder.feld(name, label, { text: {} }, hilfe, mehr); }
+  static langtext(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiline: true } }, hilfe); }
+  static texte(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiple: true } }, hilfe); }
+  static zahl(name, label, min, max, einheit, hilfe, step = 1) {
+    return PebsFelder.feld(name, label, { number: { min, max, step, mode: "box", ...(einheit ? { unit_of_measurement: einheit } : {}) } }, hilfe);
+  }
+  static schalter(name, label, hilfe) { return PebsFelder.feld(name, label, { boolean: {} }, hilfe); }
+  static symbol(name, label) { return PebsFelder.feld(name, label, { icon: {} }); }
+  static entitaet(name, label, domain, hilfe, mehr) {
+    return PebsFelder.feld(name, label, { entity: domain ? { filter: { domain } } : {} }, hilfe, mehr);
+  }
+  static wahl(name, label, werte, hilfe, mehr = {}) {
+    return PebsFelder.feld(name, label, { select: { mode: "dropdown", options: werte.map(([value, text]) => ({ value: String(value), label: text })), ...mehr } }, hilfe);
+  }
+  static liste(name, label, titel, zweite, felder, hilfe) {
+    const fields = Object.fromEntries(felder.map((f) => [f.name, { label: f.label, selector: f.selector, ...(f.required ? { required: true } : {}) }]));
+    return PebsFelder.feld(name, label, { object: { multiple: true, label_field: titel, ...(zweite ? { description_field: zweite } : {}), fields } }, hilfe);
+  }
+  // Aufklappbare Gruppe; mit name liegen die Werte darin unter diesem Namen, sonst direkt in der Karte
+  static gruppe(name, title, icon, schema, offen = false) {
+    return { name: name || title, type: "expandable", title, icon, expanded: offen, schema, ...(name ? {} : { flatten: true }) };
+  }
+  static form(schema) {
+    return { schema, computeLabel: (s) => s.label || s.title || s.name, computeHelper: (s) => s.hilfe || "" };
+  }
+  // Geleerte Felder kommen als undefined – sie sollen den Standard der Karte nicht überschreiben
+  static sauber(c) { return Object.fromEntries(Object.entries(c || {}).filter(([, w]) => w !== undefined && w !== null)); }
+  static element(schema) {
+    if (!customElements.get("pebs-felder-editor")) customElements.define("pebs-felder-editor", class extends HTMLElement {
+      set hass(h) { this._h = h; if (this._f) this._f.hass = h; }
+      setConfig(c) {
+        this._c = c;
+        if (!this._f) {
+          const f = (this._f = document.createElement("ha-form"));
+          Object.assign(f, this.felder);
+          f.addEventListener("value-changed", (ev) => {
+            ev.stopPropagation();
+            this._c = { ...this._c, ...ev.detail.value };
+            for (const k of Object.keys(this._c)) if (this._c[k] === undefined) delete this._c[k];
+            f.data = this._c;
+            this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+          });
+          this.appendChild(f);
+        }
+        this._f.hass = this._h;
+        this._f.data = c;
+      }
+    });
+    const e = document.createElement("pebs-felder-editor");
+    e.felder = PebsFelder.form(schema);
+    return e;
+  }
+}
+// ------------------------------------------------------------------ Ende „Felder im Karten-Editor“
+
 class WarmwasserFortschritt extends HTMLElement {
+  static getConfigElement() {
+    const F = PebsFelder;
+    return F.element([
+      F.text("titel", "Überschrift", "Leer = „Nachheizen“."),
+      F.entitaet("skript", "Läuft, solange dieses Skript läuft", "script", "Leer = das Nachheizen der Integration."),
+      F.text("ziel", "Zieltemperatur", "Zahl wie 59.5 (mit Punkt) oder eine Entität. Leer = Ziel des Nachheizens."),
+      F.entitaet("abbrechen", "Skript für „Abbrechen“", "script", "Leer = Nachheizen beenden."),
+      F.zahl("abbruch_stunden", "Läuft höchstens so lange", 0, 24, "h", "", 0.5),
+      F.schalter("auto_abbruch", "Bricht von selbst ab, wenn es kaum vorangeht", "Ändert nur den Hinweistext. Das Abbrechen selbst macht die Automation."),
+      F.gruppe("", "Winter-Aufheizung", "mdi:snowflake", [
+        F.entitaet("winter", "Winter-Modus, solange diese Entität an ist", ["input_boolean", "binary_sensor", "switch"]),
+        F.text("winter_titel", "Überschrift im Winter-Modus"),
+      ]),
+      F.gruppe("", "Messwerte (meist leer lassen)", "mdi:thermometer", [
+        F.entitaet("aussen", "Außentemperatur", "sensor"),
+        F.entitaet("temperatur", "Speichertemperatur", "sensor", "Leer = aus der Integration."),
+        F.entitaet("status", "Status-Sensor", "sensor", "Leer = sensor.warmwasser_status."),
+      ]),
+    ]);
+  }
+
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
@@ -922,7 +1005,7 @@ class WarmwasserFortschritt extends HTMLElement {
   }
 
   setConfig(config) {
-    const cfg = config || {};
+    const cfg = PebsFelder.sauber(config);
     this._roh = cfg;
     this._cfg = {
       status: 'sensor.warmwasser_status',

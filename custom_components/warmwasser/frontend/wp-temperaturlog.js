@@ -18,7 +18,7 @@
  *   minuten: 10                Abstand der Zeilen (5, 10, 30, 60) – in der Karte umschaltbar
  *   tage: 10                   so viele Tage anbieten
  */
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const MIN = 60000;
 const SCHRITTE = [5, 10, 30, 60];
 const LUECKE_MIN = 10; // Unterbrechungen bis dahin (Neustart, Umschalten der Pumpe) teilen einen Lauf nicht
@@ -972,7 +972,85 @@ function pebsHilfeK(karte, key, titel, html) {
   return { knopf, text };
 }
 
+// ------------------------------------------------------------------ Felder im Karten-Editor (gleich in allen peBs-Karten)
+// Macht alle Einstellungen einer Karte im Editor von Home Assistant als Felder änderbar, ohne Code. Karten geben
+// PebsFelder.form([...]) in getConfigForm() zurück, Zeilen einer Entitäten-Karte PebsFelder.element([...]) in getConfigElement()
+// (dort kennt Home Assistant getConfigForm nicht). Lange Listen immer ans Ende, Überschriften und Farben nach oben.
+// Keine Listen in Listen: Home Assistant öffnet je Eintrag ein Fenster, ein zweites darin geht nicht zuverlässig.
+class PebsFelder {
+  static feld(name, label, selector, hilfe = "", mehr = {}) { return { name, label, selector, hilfe, ...mehr }; }
+  static text(name, label, hilfe, mehr) { return PebsFelder.feld(name, label, { text: {} }, hilfe, mehr); }
+  static langtext(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiline: true } }, hilfe); }
+  static texte(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiple: true } }, hilfe); }
+  static zahl(name, label, min, max, einheit, hilfe, step = 1) {
+    return PebsFelder.feld(name, label, { number: { min, max, step, mode: "box", ...(einheit ? { unit_of_measurement: einheit } : {}) } }, hilfe);
+  }
+  static schalter(name, label, hilfe) { return PebsFelder.feld(name, label, { boolean: {} }, hilfe); }
+  static symbol(name, label) { return PebsFelder.feld(name, label, { icon: {} }); }
+  static entitaet(name, label, domain, hilfe, mehr) {
+    return PebsFelder.feld(name, label, { entity: domain ? { filter: { domain } } : {} }, hilfe, mehr);
+  }
+  static wahl(name, label, werte, hilfe, mehr = {}) {
+    return PebsFelder.feld(name, label, { select: { mode: "dropdown", options: werte.map(([value, text]) => ({ value: String(value), label: text })), ...mehr } }, hilfe);
+  }
+  static liste(name, label, titel, zweite, felder, hilfe) {
+    const fields = Object.fromEntries(felder.map((f) => [f.name, { label: f.label, selector: f.selector, ...(f.required ? { required: true } : {}) }]));
+    return PebsFelder.feld(name, label, { object: { multiple: true, label_field: titel, ...(zweite ? { description_field: zweite } : {}), fields } }, hilfe);
+  }
+  // Aufklappbare Gruppe; mit name liegen die Werte darin unter diesem Namen, sonst direkt in der Karte
+  static gruppe(name, title, icon, schema, offen = false) {
+    return { name: name || title, type: "expandable", title, icon, expanded: offen, schema, ...(name ? {} : { flatten: true }) };
+  }
+  static form(schema) {
+    return { schema, computeLabel: (s) => s.label || s.title || s.name, computeHelper: (s) => s.hilfe || "" };
+  }
+  // Geleerte Felder kommen als undefined – sie sollen den Standard der Karte nicht überschreiben
+  static sauber(c) { return Object.fromEntries(Object.entries(c || {}).filter(([, w]) => w !== undefined && w !== null)); }
+  static element(schema) {
+    if (!customElements.get("pebs-felder-editor")) customElements.define("pebs-felder-editor", class extends HTMLElement {
+      set hass(h) { this._h = h; if (this._f) this._f.hass = h; }
+      setConfig(c) {
+        this._c = c;
+        if (!this._f) {
+          const f = (this._f = document.createElement("ha-form"));
+          Object.assign(f, this.felder);
+          f.addEventListener("value-changed", (ev) => {
+            ev.stopPropagation();
+            this._c = { ...this._c, ...ev.detail.value };
+            for (const k of Object.keys(this._c)) if (this._c[k] === undefined) delete this._c[k];
+            f.data = this._c;
+            this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+          });
+          this.appendChild(f);
+        }
+        this._f.hass = this._h;
+        this._f.data = c;
+      }
+    });
+    const e = document.createElement("pebs-felder-editor");
+    e.felder = PebsFelder.form(schema);
+    return e;
+  }
+}
+// ------------------------------------------------------------------ Ende „Felder im Karten-Editor“
+
 class PebsWpTemperaturlog extends HTMLElement {
+  static getConfigForm() {
+    const F = PebsFelder;
+    return F.form([
+      F.text("titel", "Überschrift"),
+      F.entitaet("vorlauf", "Vorlauf (geht raus)", "sensor", "", { required: true }),
+      F.entitaet("ruecklauf", "Rücklauf (kommt zurück)", "sensor", "", { required: true }),
+      F.entitaet("heizung", "Pumpe für die Heizung", "binary_sensor", "An = Heizung wird versorgt."),
+      F.entitaet("warmwasser", "Pumpe für Warmwasser", "binary_sensor", "An = Warmwasser wird gemacht."),
+      F.entitaet("abtauen", "Abtauen", "binary_sensor", "Wird markiert und zählt nicht im Durchschnitt."),
+      F.entitaet("puffer", "Temperatur im Heizungs-Puffer", "sensor"),
+      F.entitaet("speicher", "Temperatur im Warmwasserspeicher", "sensor"),
+      F.wahl("minuten", "Abstand der Zeilen", [[5, "5 Minuten"], [10, "10 Minuten"], [30, "30 Minuten"], [60, "1 Stunde"]], "In der Karte jederzeit umschaltbar."),
+      F.zahl("tage", "So viele Tage anbieten", 1, 60, "Tage"),
+    ]);
+  }
+
   static getStubConfig() {
     return { vorlauf: '', ruecklauf: '', heizung: '', warmwasser: '' };
   }
@@ -991,7 +1069,7 @@ class PebsWpTemperaturlog extends HTMLElement {
   }
 
   setConfig(config) {
-    const c = config || {};
+    const c = PebsFelder.sauber(config);
     this._fehlt = ['vorlauf', 'ruecklauf'].filter((k) => !c[k]);
     this._cfg = { titel: 'Vorlauf & Rücklauf', ...c, tage: Math.min(60, Math.max(1, num(c.tage) || 10)) };
     this._ids = ['vorlauf', 'ruecklauf', 'heizung', 'warmwasser', 'abtauen', 'puffer', 'speicher'].filter((k) => c[k]);

@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const HERKUNFT = 'peBs Warmwasser-Infokarten';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
@@ -2550,6 +2550,7 @@ class WarmwasserKarte extends HTMLElement {
   _hilfeAllgemein(a, du, ba) {
     const c = this._cfg;
     return this._hilfe('allgemein', 'Wichtig zu wissen', [
+      '<b>Einstellungen in Feldern (neu in 1.15):</b> Auch „Vorlauf & Rücklauf“ und der Fortschrittsbalken lassen sich jetzt so ändern: Dashboard bearbeiten (Stift oben rechts), dann bei der Karte „Bearbeiten“. Alles steht dort in Feldern, ohne Code.',
       '<b>Kleines Fragezeichen (neu in 1.14):</b> Diese Erklärung steht hinter dem kleinen grünen Fragezeichen rechts in der Kopfzeile der Karte – Tippen öffnet sie, ein zweiter Tipp oder „Zuklappen“ schließt sie. Die Zeile „Wichtig zu wissen“ unten in der Karte gibt es nicht mehr.',
       '<b>Fragen an Claude als orange Zahl (neu in 1.11):</b> Fragst du Claude unter der Einschätzung, steht eine orange Zahl mit Sprechblase am Knopf „Claude fragen“ – vom Absenden, bis du die Antwort gesehen hast. Links im Menü zählt sie unter „Fragen an Claude“ (peBs Menü-Zahlen, ausgeschaltet grau). Die Karte hat nur diesen einen Eintrag – eine Zahl neben der Kartenüberschrift gibt es bewusst nicht.',
       `Aus der Temperatur im Speicher rechnet die Karte, ob das Warmwasser zum Duschen${du != null ? ` (ab ${esc(kurz(du))} °C)` : ''} oder Baden${ba != null ? ` (ab ${esc(kurz(ba))} °C)` : ''} reicht – und wenn nicht, wann wieder: aus dem Ziel der Wärmepumpe, ob sie gerade heizt, der Sperrzeit des Netzbetreibers und der Aufheizrate.`,
