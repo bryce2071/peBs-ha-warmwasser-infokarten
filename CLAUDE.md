@@ -33,7 +33,7 @@
 - Nötige Temperatur = 10 °C + (Duschen × Liter × 28 K + Bäder × Liter × 30 K) / (80 % × Speicherliter), mindestens die
   Schwelle „Duschen ab“ bzw. „Baden ab“.
 - Jede gezeigte Zeile zählt auch für den Knopf „Jetzt nachheizen“ (er erscheint, wenn eine davon wartet).
-- Neue Funktionen immer in der eingeklappten Hilfe der Karte (`_hilfeAllgemein`), in der README und hier festhalten.
+- Neue Funktionen immer in der Hilfe der Karte (`_hilfeAllgemein`, seit 1.14.0 hinter dem kleinen Fragezeichen am Kopf), in der README und hier festhalten.
 
 ## Fortschrittszeile: eigene Skripte und Winter-Modus (ab 1.4.0, 05.12.2026)
 
@@ -152,6 +152,19 @@
   Karte nicht mitzählt.
 - Hier: nur ein Eintrag (Einschätzung, `warmwasser:<entity>`) und keine Reiter – die Zahl steht am Knopf „Claude fragen“ (peBs Menü-Zahlen); neben der Kartenüberschrift bewusst keine (Regel „Zahlen vom Menü bis zum Eintrag“). Mit 1.11.0 nur der neue Baustein und der Punkt in „Wichtig zu wissen“. Bekommt die Karte Reiter oder mehrere Einträge, `pebsReiter()`, `claudeJeReiter` und `claudeNeu` wie in den anderen Karten ergänzen.
 - Neue Einträge mit „Claude fragen“ bekommen die Zahl ebenso, neue Bereiche die Summe ihrer Einträge.
+
+## Kleines Fragezeichen am Kopf (ab 1.14.0)
+
+- Regel des Nutzers für alle peBs-Karten (30./31.12.2026): Erklärungen nicht als Zeile in der Karte, sondern hinter einem
+  Fragezeichen. Beide Karten stehen mit anderen Karten zusammen in einem Tab und haben keine eigenen Einstellungen – deshalb
+  keine Zeile über der Karte (`PebsLeiste`), sondern je ein kleines grünes Fragezeichen rechts in der Kopfzeile (`.kopf`).
+- `pebsHilfeK(karte, key, titel, html)` → `{ knopf, text }` (Modul-Funktion vor der Klasse, in `warmwasser-karte.js` und
+  `wp-temperaturlog.js` gleich; Stil `.hk-knopf`, `.hk-text`, `.hk-zu`, wie `_hilfeK` in den anderen peBs-Karten): auf und zu
+  ohne Neuzeichnen, offen bleibt über `karte._hkOffen`. Schlüssel `allgemein` (Warmwasser) und `log` (Vorlauf & Rücklauf).
+- Die Zeilen „Wichtig zu wissen“ und „So funktioniert's“ unten in den Karten gibt es nicht mehr. „Werte“ in der
+  Warmwasser-Karte bleibt (Daten, keine Erklärung). Die Fortschrittszeile hat weiter keine eigene Hilfe.
+- Geprüft am 1.1.2027: `pytest`, `node tests/wp-temperaturlog.test.cjs`, Test-Browser (echtes Chrome, erfundene Werte,
+  420 px): öffnen, bleibt nach dem Neuzeichnen offen, 40 px Tippfläche, kein Querrollen. Nicht geprüft: echtes Home Assistant.
 
 ## Veröffentlichung: Lizenz, Haftungsausschluss, keine echten Daten
 

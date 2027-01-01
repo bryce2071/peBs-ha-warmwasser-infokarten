@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.13.1';
+const VERSION = '1.14.0';
 const HERKUNFT = 'peBs Warmwasser-Infokarten';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
@@ -189,6 +189,19 @@ th { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .laeuft .punkt { animation: none; } }
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .hilfen:empty { display: none; }
+.hk-knopf { flex: none; align-self: center; width: 40px; height: 40px; margin: -9px -8px -9px auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--success-color, #43a047); cursor: pointer; display: inline-grid; place-items: center; font: inherit; vertical-align: middle; }
+.hk-knopf ha-icon, h2 .hk-knopf ha-icon, h3 .hk-knopf ha-icon, h4 .hk-knopf ha-icon { --mdc-icon-size: 22px; color: var(--success-color, #43a047); }
+.hk-knopf:hover, .hk-knopf:focus-visible { background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent); outline: none; }
+.hk-kopf { display: flex; align-items: center; gap: 6px; }
+.hk-text { margin: 6px 0 8px; border: 2px solid var(--success-color, #43a047); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--success-color, #43a047) 9%, var(--card-background-color, #fff)); font-weight: 400; text-align: left; }
+.hk-text[hidden] { display: none; }
+.hk-inhalt { padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--primary-text-color); }
+.hk-inhalt ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; } .hk-inhalt p { margin: 6px 0 0; } .hk-inhalt b { font-weight: 600; }
+.hk-zu { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; margin: 0; padding: 2px 12px; border: 0; border-radius: 0; background: var(--success-color, #43a047); color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; --mdc-icon-size: 16px; }
+.hk-zu ha-icon { color: #fff; --mdc-icon-size: 16px; }
+.hk-text p { margin: 8px 2px 0; line-height: 1.4; } .hk-text ul { margin: 0; padding-left: 18px; line-height: 1.4; } .hk-text li { margin-bottom: 5px; }
+.kopf > .hk-knopf { margin: -9px -6px -9px 0; align-self: center; }
+.kopf > .titel { flex: 1; min-width: 0; }
 details.pebs-hilfe { border: 1px dashed var(--divider-color); border-radius: 10px; padding: 6px 10px; }
 details.pebs-hilfe > summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: center; color: var(--primary-color); font-size: 13px; font-weight: 500; }
 details.pebs-hilfe > summary::-webkit-details-marker { display: none; }
@@ -2104,6 +2117,34 @@ PebsWeitergeben.STIL = `.pebs-claude-zahl { display:inline-flex; align-items:cen
   @media print { .pebs-wg { display:none !important; } }`;
 // ------------------------------------------------------------------ Ende „Weitergeben“
 
+// ----- Kleines Fragezeichen am Kopf der Karte (wie _hilfeK in den anderen peBs-Karten) -----
+function pebsHilfeK(karte, key, titel, html) {
+  if (!karte._hkOffen) {
+    karte._hkOffen = new Set();
+    const wurzel = karte.shadowRoot;
+    if (wurzel && typeof wurzel.addEventListener === "function") wurzel.addEventListener("click", (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest("[data-hk]") : null;
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const k = b.dataset.hk, auf = !karte._hkOffen.has(k);
+      if (auf) karte._hkOffen.add(k); else karte._hkOffen.delete(k);
+      wurzel.querySelectorAll(".hk-knopf").forEach((x) => {
+        if (x.dataset.hk !== k) return;
+        x.classList.toggle("an", auf);
+        x.setAttribute("aria-expanded", String(auf));
+        const i = x.querySelector("ha-icon");
+        if (i) i.setAttribute("icon", auf ? "mdi:help-circle" : "mdi:help-circle-outline");
+      });
+      wurzel.querySelectorAll(".hk-text").forEach((x) => { if (x.dataset.hkText === k) x.hidden = !auf; });
+    }, true);
+  }
+  const auf = karte._hkOffen.has(key);
+  const knopf = `<button type="button" class="hk-knopf${auf ? " an" : ""}" data-hk="${key}" aria-expanded="${auf}" aria-label="Erklärung: ${titel}" title="Erklärung: ${titel}"><ha-icon icon="${auf ? "mdi:help-circle" : "mdi:help-circle-outline"}"></ha-icon></button>`;
+  const text = `<div class="hk-text" data-hk-text="${key}"${auf ? "" : " hidden"}><div class="hk-inhalt">${html}</div><button type="button" class="hk-zu" data-hk="${key}"><ha-icon icon="mdi:chevron-up"></ha-icon>Zuklappen</button></div>`;
+  return { knopf, text };
+}
+
 class WarmwasserKarte extends HTMLElement {
   constructor() {
     super();
@@ -2305,7 +2346,6 @@ class WarmwasserKarte extends HTMLElement {
           <div class="verlauf"></div>
           <details class="werte"><summary>Werte</summary><div class="tabelle"></div></details>
           <div class="bescheid"></div>
-          <div class="hilfen"></div>
         </div>
       </ha-card>`;
     const r = this.shadowRoot;
@@ -2315,7 +2355,6 @@ class WarmwasserKarte extends HTMLElement {
     this._werte = r.querySelector('.werte');
     this._tabelle = r.querySelector('.tabelle');
     this._bescheidBox = r.querySelector('.bescheid');
-    this._hilfenBox = r.querySelector('.hilfen');
     const card = r.querySelector('ha-card');
     card.addEventListener('click', (e) => this._klick(e));
     card.addEventListener('keydown', (e) => {
@@ -2476,8 +2515,9 @@ class WarmwasserKarte extends HTMLElement {
         ? `<span class="s${randKlasse(pBa, kBa)}" style="left:${pBa.toFixed(2)}%" role="button" tabindex="0" data-action="more-info" data-entity="${esc(c.baden_ab)}" title="Baden ab ${esc(kurz(ba))} °C – tippen zum Ändern"><ha-icon icon="${ARTEN.Baden.icon}"></ha-icon>${esc(kurz(ba))}</span>`
         : '');
 
+    const hk = this._hilfeAllgemein(a, du, ba);
     this._haupt.innerHTML = `
-      <div class="kopf"><div class="titel">${esc(c.titel)}</div>${wp}</div>
+      <div class="kopf"><div class="titel">${esc(c.titel)}</div>${wp}${hk.knopf}</div>${hk.text}
       <div class="held" role="button" tabindex="0" data-action="more-info" data-entity="${esc(c.temperatur)}" title="Verlauf der Speichertemperatur">
         <div class="zahl">${zahl(t)}<span class="einheit">°C</span></div>${pille}
       </div>
@@ -2498,32 +2538,19 @@ class WarmwasserKarte extends HTMLElement {
       ${this._nachheizenBereich(a, t)}`;
 
     this._renderBescheid(st, a);
-    if (this._hilfenBox) this._hilfenBox.innerHTML = this._hilfeAllgemein(a, du, ba);
   }
 
   // ---------- Erklärung ----------
 
-  /* Zugeklappte Erklärung; ob offen oder zu, bleibt beim Neuzeichnen erhalten. Leere Punkte (false, '') fallen weg. */
+  /* Erklärung hinter dem kleinen grünen Fragezeichen in der Kopfzeile; offen bleibt sie auch nach dem Neuzeichnen. Leere Punkte fallen weg. */
   _hilfe(key, titel, punkte, nachsatz = '') {
-    if (!this._hilfeOffen) {
-      this._hilfeOffen = new Set();
-      const wurzel = this.shadowRoot || this;
-      // Der Klick merkt den neuen Zustand sofort (falls gleich neu gezeichnet wird), „toggle“ gleicht danach ab.
-      wurzel.addEventListener('click', (ev) => {
-        const d = ev.target.closest ? ev.target.closest('summary')?.parentElement : null;
-        if (d?.dataset?.hilfe) { if (d.open) this._hilfeOffen.delete(d.dataset.hilfe); else this._hilfeOffen.add(d.dataset.hilfe); }
-      }, true);
-      wurzel.addEventListener('toggle', (ev) => {
-        const d = ev.target;
-        if (d?.dataset?.hilfe) { if (d.open) this._hilfeOffen.add(d.dataset.hilfe); else this._hilfeOffen.delete(d.dataset.hilfe); }
-      }, true);
-    }
-    return `<details class="pebs-hilfe" data-hilfe="${key}"${this._hilfeOffen.has(key) ? ' open' : ''}><summary><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${titel}</span><ha-icon class="pebs-hilfe-pfeil" icon="mdi:chevron-down"></ha-icon></summary><div class="pebs-hilfe-text"><ul>${punkte.filter(Boolean).map((p) => `<li>${p}</li>`).join('')}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ''}</div></details>`;
+    return pebsHilfeK(this, key, titel, `<ul>${punkte.filter(Boolean).map((p) => `<li>${p}</li>`).join('')}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ''}`);
   }
 
   _hilfeAllgemein(a, du, ba) {
     const c = this._cfg;
     return this._hilfe('allgemein', 'Wichtig zu wissen', [
+      '<b>Kleines Fragezeichen (neu in 1.14):</b> Diese Erklärung steht hinter dem kleinen grünen Fragezeichen rechts in der Kopfzeile der Karte – Tippen öffnet sie, ein zweiter Tipp oder „Zuklappen“ schließt sie. Die Zeile „Wichtig zu wissen“ unten in der Karte gibt es nicht mehr.',
       '<b>Fragen an Claude als orange Zahl (neu in 1.11):</b> Fragst du Claude unter der Einschätzung, steht eine orange Zahl mit Sprechblase am Knopf „Claude fragen“ – vom Absenden, bis du die Antwort gesehen hast. Links im Menü zählt sie unter „Fragen an Claude“ (peBs Menü-Zahlen, ausgeschaltet grau). Die Karte hat nur diesen einen Eintrag – eine Zahl neben der Kartenüberschrift gibt es bewusst nicht.',
       `Aus der Temperatur im Speicher rechnet die Karte, ob das Warmwasser zum Duschen${du != null ? ` (ab ${esc(kurz(du))} °C)` : ''} oder Baden${ba != null ? ` (ab ${esc(kurz(ba))} °C)` : ''} reicht – und wenn nicht, wann wieder: aus dem Ziel der Wärmepumpe, ob sie gerade heizt, der Sperrzeit des Netzbetreibers und der Aufheizrate.`,
       'Die Schwellen änderst du, indem du die Zahlen an den Strichen unter dem Balken antippst. Ein Tipp auf die große Temperatur zeigt deren Verlauf.',

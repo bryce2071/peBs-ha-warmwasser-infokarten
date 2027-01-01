@@ -18,7 +18,7 @@
  *   minuten: 10                Abstand der Zeilen (5, 10, 30, 60) – in der Karte umschaltbar
  *   tage: 10                   so viele Tage anbieten
  */
-const VERSION = '1.13.1';
+const VERSION = '1.14.0';
 const MIN = 60000;
 const SCHRITTE = [5, 10, 30, 60];
 const LUECKE_MIN = 10; // Unterbrechungen bis dahin (Neustart, Umschalten der Pumpe) teilen einen Lauf nicht
@@ -175,11 +175,18 @@ tr.eis td { opacity: .75; } td ha-icon { --mdc-icon-size: 15px; color: var(--inf
 .zu { display: block; width: 100%; text-align: center; color: var(--primary-color); font-size: 13px; padding: 7px 0; }
 .leer { font-size: 13px; color: var(--secondary-text-color); padding: 6px 4px; }
 .fehler { color: var(--error-color); font-size: 13px; }
-details { border: 1px dashed var(--divider-color); border-radius: 10px; padding: 6px 10px; }
-summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: center; color: var(--primary-color); font-size: 13px; font-weight: 500; }
-summary::-webkit-details-marker { display: none; } summary ha-icon { --mdc-icon-size: 18px; } summary ha-icon:last-child { margin-left: auto; }
-details[open] summary ha-icon:last-child { transform: rotate(180deg); }
-details ul { margin: 8px 0 2px; padding-left: 18px; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 5px; }
+.hk-knopf { flex: none; align-self: center; width: 40px; height: 40px; margin: -9px -8px -9px auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--success-color, #43a047); cursor: pointer; display: inline-grid; place-items: center; font: inherit; vertical-align: middle; }
+.hk-knopf ha-icon, h2 .hk-knopf ha-icon, h3 .hk-knopf ha-icon, h4 .hk-knopf ha-icon { --mdc-icon-size: 22px; color: var(--success-color, #43a047); }
+.hk-knopf:hover, .hk-knopf:focus-visible { background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent); outline: none; }
+.hk-kopf { display: flex; align-items: center; gap: 6px; }
+.hk-text { margin: 6px 0 8px; border: 2px solid var(--success-color, #43a047); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--success-color, #43a047) 9%, var(--card-background-color, #fff)); font-weight: 400; text-align: left; }
+.hk-text[hidden] { display: none; }
+.hk-inhalt { padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--primary-text-color); }
+.hk-inhalt ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; } .hk-inhalt p { margin: 6px 0 0; } .hk-inhalt b { font-weight: 600; }
+.hk-zu { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; margin: 0; padding: 2px 12px; border: 0; border-radius: 0; background: var(--success-color, #43a047); color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; --mdc-icon-size: 16px; }
+.hk-zu ha-icon { color: #fff; --mdc-icon-size: 16px; }
+.hk-text p { margin: 8px 2px 0; line-height: 1.4; } .hk-text ul { margin: 0; padding-left: 18px; line-height: 1.4; } .hk-text li { margin-bottom: 5px; }
+.kopf > .hk-knopf { margin: -9px -6px -9px 0; align-self: center; }
 `;
 
 // ------------------------------------------------------------------ Position halten (gleich in allen peBs-Karten)
@@ -937,6 +944,34 @@ PebsMarkieren.NICHT_MARKIERBAR = "button, label, select, option, [role=tab], [ro
   + "ha-icon, ha-svg-icon, ha-state-icon, ha-icon-button, ha-button, mwc-button, ha-switch, ha-checkbox, ha-radio, ha-slider, ha-select";
 // ------------------------------------------------------------------ Ende „Markieren und kopieren“
 
+// ----- Kleines Fragezeichen am Kopf der Karte (wie _hilfeK in den anderen peBs-Karten) -----
+function pebsHilfeK(karte, key, titel, html) {
+  if (!karte._hkOffen) {
+    karte._hkOffen = new Set();
+    const wurzel = karte.shadowRoot;
+    if (wurzel && typeof wurzel.addEventListener === "function") wurzel.addEventListener("click", (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest("[data-hk]") : null;
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const k = b.dataset.hk, auf = !karte._hkOffen.has(k);
+      if (auf) karte._hkOffen.add(k); else karte._hkOffen.delete(k);
+      wurzel.querySelectorAll(".hk-knopf").forEach((x) => {
+        if (x.dataset.hk !== k) return;
+        x.classList.toggle("an", auf);
+        x.setAttribute("aria-expanded", String(auf));
+        const i = x.querySelector("ha-icon");
+        if (i) i.setAttribute("icon", auf ? "mdi:help-circle" : "mdi:help-circle-outline");
+      });
+      wurzel.querySelectorAll(".hk-text").forEach((x) => { if (x.dataset.hkText === k) x.hidden = !auf; });
+    }, true);
+  }
+  const auf = karte._hkOffen.has(key);
+  const knopf = `<button type="button" class="hk-knopf${auf ? " an" : ""}" data-hk="${key}" aria-expanded="${auf}" aria-label="Erklärung: ${titel}" title="Erklärung: ${titel}"><ha-icon icon="${auf ? "mdi:help-circle" : "mdi:help-circle-outline"}"></ha-icon></button>`;
+  const text = `<div class="hk-text" data-hk-text="${key}"${auf ? "" : " hidden"}><div class="hk-inhalt">${html}</div><button type="button" class="hk-zu" data-hk="${key}"><ha-icon icon="mdi:chevron-up"></ha-icon>Zuklappen</button></div>`;
+  return { knopf, text };
+}
+
 class PebsWpTemperaturlog extends HTMLElement {
   static getStubConfig() {
     return { vorlauf: '', ruecklauf: '', heizung: '', warmwasser: '' };
@@ -950,13 +985,9 @@ class PebsWpTemperaturlog extends HTMLElement {
     this._tage = new Map(); // Tagesbeginn (ms) → { daten, bis, laedt, fehler }
     this._auf = new Set(); // aufgeklappte Tage („t<ms>“) und Läufe („l<ms>“)
     this._zu = new Set(); // der neueste Lauf ist von selbst offen, bis man ihn zuklappt
-    this._hilfeAuf = false;
     this._art = 'alle';
     this._alleTage = false;
     this.shadowRoot.addEventListener('click', (e) => this._klick(e));
-    this.shadowRoot.addEventListener('toggle', (e) => {
-      if (e.target.localName === 'details') this._hilfeAuf = e.target.open;
-    }, true);
   }
 
   setConfig(config) {
@@ -1085,8 +1116,9 @@ class PebsWpTemperaturlog extends HTMLElement {
     const knopf = (a, w, text, an) => `<button data-a="${a}" data-w="${w}" aria-pressed="${an}">${text}</button>`;
     const heute = this._tage.get(tagStart(0));
     const tage = Array.from({ length: this._alleTage ? c.tage : Math.min(TAGE_ZUERST, c.tage) }, (_, i) => this._tag(tagStart(i), i)).join('');
+    const hk = this._hilfe();
     this.shadowRoot.innerHTML = `<style>${STIL}</style><ha-card>
-      <div class="kopf"><ha-icon icon="mdi:swap-horizontal-bold"></ha-icon>${esc(c.titel)}</div>
+      <div class="kopf"><ha-icon icon="mdi:swap-horizontal-bold"></ha-icon><span>${esc(c.titel)}</span>${hk.knopf}</div>${hk.text}
       ${this._jetzt()}
       <div class="wahl">
         <span class="gruppe" role="group" aria-label="Was zeigen">${knopf('art', 'alle', 'Alles', this._art === 'alle')}${knopf('art', 'heizung', 'Heizung', this._art === 'heizung')}${knopf('art', 'warmwasser', 'Warmwasser', this._art === 'warmwasser')}</span>
@@ -1095,7 +1127,6 @@ class PebsWpTemperaturlog extends HTMLElement {
       ${tage}
       ${!this._alleTage && c.tage > TAGE_ZUERST ? '<button class="zu" data-a="tage" data-pebs-weiter>Weitere Tage zeigen</button>' : ''}
       ${heute?.bis ? `<div class="klein">Zuletzt aktualisiert: ${new Date(heute.bis).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${uhr(heute.bis)} Uhr</div>` : ''}
-      ${this._hilfe()}
     </ha-card>`;
   }
 
@@ -1185,7 +1216,8 @@ class PebsWpTemperaturlog extends HTMLElement {
       '<b>Abtauen</b> (Schneeflocke): Die Wärmepumpe holt sich kurz Wärme aus dem Wasser, deshalb kann es wärmer zurückkommen, als es rausgeht. Das ist normal und zählt nicht im Ø. Auch die ersten 5 Minuten eines Laufs zählen dort nicht.',
       `<b>Wie weit zurück:</b> so weit, wie Home Assistant den Verlauf aufhebt – angeboten werden ${this._cfg.tage} Tage. Heute wird alle ${NEU_LADEN_MIN} Minuten nachgeladen, die Werte ganz oben sind live.`,
     ];
-    return `<details${this._hilfeAuf ? ' open' : ''}><summary><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>So funktioniert's</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary><ul>${punkteText.map((p) => `<li>${p}</li>`).join('')}</ul></details>`;
+    punkteText.push('<b>Kleines Fragezeichen (neu in 1.14):</b> Diese Erklärung steht hinter dem kleinen grünen Fragezeichen rechts in der Kopfzeile – Tippen öffnet sie, ein zweiter Tipp oder „Zuklappen“ schließt sie.');
+    return pebsHilfeK(this, 'log', 'So funktioniert’s', `<ul>${punkteText.map((p) => `<li>${p}</li>`).join('')}</ul>`);
   }
 }
 
